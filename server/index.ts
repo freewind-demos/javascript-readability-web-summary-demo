@@ -143,13 +143,16 @@ function compactWhitespace(text: string): string {
 function normalizeSummaryLength(value: unknown): number {
   const number = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(number)) {
-    return 400
+    return 0
   }
-  return Math.max(80, Math.min(4000, Math.floor(number)))
+  return Math.floor(number)
 }
 
 function limitSummaryLength(summary: string[], maxLength: number): string[] {
   const joined = summary.join('\n\n').trim()
+  if (maxLength <= 0) {
+    return summary
+  }
   if (joined.length <= maxLength) {
     return summary
   }

@@ -74,11 +74,11 @@ app.innerHTML = `
             id="summary-limit-input"
             name="summaryLimit"
             type="number"
-            min="80"
             step="20"
-            value="2000"
+            value=""
             title="最大摘要长度（字符数）"
             aria-label="最大摘要长度（字符数）"
+            placeholder="不限"
           />
           <button id="submit-button" type="submit">摘要</button>
         </div>
@@ -113,7 +113,7 @@ const resultPanel = document.querySelector<HTMLElement>('#result-panel')!
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
-  await runSummary(urlInput.value, Number(summaryLimitInput.value || 400))
+  await runSummary(urlInput.value, Number(summaryLimitInput.value || 0))
 })
 
 async function runSummary(url: string, maxSummaryLength: number): Promise<void> {
@@ -132,7 +132,7 @@ async function runSummary(url: string, maxSummaryLength: number): Promise<void> 
     const payload = await parseApiResponse(response)
 
     if (!response.ok) {
-      throw new Error(payload.error ?? payload.detail ?? '摘要失败')
+      throw new Error(readableError(payload.error ?? payload.detail ?? '摘要失败'))
     }
 
     renderResult(payload as SummaryResponse)
@@ -176,6 +176,23 @@ async function parseApiResponse(response: Response): Promise<any> {
   }
   const text = await response.text()
   return { error: text || `HTTP ${response.status}` }
+}
+
+function readableError(value: unknown): string {
+  if (typeof value === 'string') {
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => readableError(item)).join('; ')
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    if (typeof record.msg === 'string') {
+      return record.msg
+    }
+    return JSON.stringify(value)
+  }
+  return '摘要失败'
 }
 
 function renderPipeline(payload: SummaryResponse): void {
